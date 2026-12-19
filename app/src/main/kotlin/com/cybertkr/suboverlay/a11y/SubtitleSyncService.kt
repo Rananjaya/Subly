@@ -51,7 +51,7 @@ class SubtitleSyncService : AccessibilityService() {
     }
 
     private fun findByTag(node: AccessibilityNodeInfo, tag: String): AccessibilityNodeInfo? {
-        if (node.viewIdResourceName?.endsWith(tag) == true) return node
+        if (node.viewIdResourceName?.endsWith(tag, ignoreCase = true) == true) return node
         for (i in 0 until node.childCount) {
             val c = node.getChild(i) ?: continue
             findByTag(c, tag)?.let { return it }
