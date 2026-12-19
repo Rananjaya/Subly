@@ -1,6 +1,6 @@
 # --- SubFlow keep rules ---
 # AccessibilityService is instantiated by the system from the manifest name
--keep class com.cybertkr.suboverlay.a11y.NetflixA11yService { *; }
+-keep class com.cybertkr.suboverlay.a11y.SubtitleSyncService { *; }
 # Foreground service + activity referenced by manifest (AGP keeps components, but be explicit)
 -keep class com.cybertkr.suboverlay.overlay.OverlayService { *; }
 -keep class com.cybertkr.suboverlay.MainActivity { *; }

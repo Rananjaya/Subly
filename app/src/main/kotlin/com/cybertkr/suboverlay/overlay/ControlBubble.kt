@@ -23,7 +23,7 @@ class ControlBubble(
     private val callbacks: Callbacks,
 ) {
     interface Callbacks {
-        fun onNudge(deltaMs: Long); fun onClose()
+        fun onNudge(deltaMs: Long); fun onClose(); fun onManualToggle()
     }
 
     private val density = context.resources.displayMetrics.density
@@ -31,7 +31,7 @@ class ControlBubble(
 
     private val fabSize = px(46f)
     private val petSize = px(38f)
-    private val radius = px(62f)
+    private val radius = px(84f)
     private val boxW = radius + petSize + px(10f)
     private val boxH = radius * 2 + petSize
 
@@ -79,11 +79,20 @@ class ControlBubble(
             onClick(); scheduleHide()
         }
     }
-    private val pMinus = petal("−", Color.argb(235, 55, 55, 55)) { callbacks.onNudge(-100) }
-    private val pPlus  = petal("+", Color.argb(235, 55, 55, 55)) { callbacks.onNudge(+100) }
+    private val grey = Color.argb(235, 55, 55, 55)
+    private fun nudge(label: String, ms: Long) = petal(label, grey) { callbacks.onNudge(ms) }.apply { textSize = 13f }
     private val pClose = petal("✕", Color.argb(235, 190, 55, 55)) { callbacks.onClose() }
-    private val petals = listOf(pMinus, pPlus, pClose)
-    private val angles = listOf(-45.0, 0.0, 45.0)
+    // Top to bottom: shift subtitles later/earlier by 10 s, 1 s, 0.1 s; close.
+    private val petals = listOf(
+        nudge("+10", 10_000), nudge("+1", 1_000), nudge("+.1", 100),
+        nudge("−.1", -100), nudge("−1", -1_000), nudge("−10", -10_000), pClose,
+    )
+    private val angles = listOf(-90.0, -60.0, -30.0, 0.0, 30.0, 60.0, 90.0)
+
+    /** Sync status: green synced, amber own clock, blue manual, red no signal. */
+    private val statusDot = View(context).apply { background = circle(Color.GRAY) }
+    private val dotSize = px(12f)
+    private var stateGlyph = ""
 
     init {
         params.width = boxW
@@ -97,7 +106,15 @@ class ControlBubble(
         root.addView(fab, FrameLayout.LayoutParams(fabSize, fabSize))
         fab.x = cx - fabSize / 2f; fab.y = cy - fabSize / 2f
         fab.alpha = 1f
+        root.addView(statusDot, FrameLayout.LayoutParams(dotSize, dotSize))
+        statusDot.x = cx + fabSize / 2f - dotSize * 0.8f; statusDot.y = cy - fabSize / 2f - dotSize * 0.2f
         fab.setOnClickListener { if (isOpen) collapse() else expand() }
+        fab.setOnLongClickListener {
+            if (dragging) return@setOnLongClickListener false
+            fab.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            callbacks.onManualToggle()
+            true
+        }
         enableDrag(fab)
         scheduleIdleFade()
     }
@@ -158,7 +175,32 @@ class ControlBubble(
 
     fun updateTime(posMs: Long, totalMs: Long) {
         val remaining = (totalMs - posMs).coerceAtLeast(0)
-        time.text = "${fmt(posMs)} / -${fmt(remaining)}"
+        time.text = "${fmt(posMs)} / -${fmt(remaining)}$stateGlyph"
+    }
+
+    private var lastState: com.cybertkr.suboverlay.core.sync.SyncState? = null
+
+    fun updateState(state: com.cybertkr.suboverlay.core.sync.SyncState, offsetMs: Long) {
+        val offset = if (offsetMs == 0L) "" else String.format(java.util.Locale.US, " %+.1fs", offsetMs / 1000.0)
+        stateGlyph = when (state) {
+            com.cybertkr.suboverlay.core.sync.SyncState.PAUSED -> " ⏸"
+            com.cybertkr.suboverlay.core.sync.SyncState.BUFFERING -> " …"
+            com.cybertkr.suboverlay.core.sync.SyncState.MANUAL -> " ✋"
+            com.cybertkr.suboverlay.core.sync.SyncState.STALE, com.cybertkr.suboverlay.core.sync.SyncState.NO_SIGNAL -> " ?"
+            else -> ""
+        } + offset
+        if (state == lastState) return
+        lastState = state
+        val color = when (state) {
+            com.cybertkr.suboverlay.core.sync.SyncState.PLAYING,
+            com.cybertkr.suboverlay.core.sync.SyncState.PAUSED -> Color.parseColor("#22C55E")
+            com.cybertkr.suboverlay.core.sync.SyncState.HIDDEN,
+            com.cybertkr.suboverlay.core.sync.SyncState.BUFFERING -> Color.parseColor("#F59E0B")
+            com.cybertkr.suboverlay.core.sync.SyncState.MANUAL -> Color.parseColor("#3B82F6")
+            com.cybertkr.suboverlay.core.sync.SyncState.STALE,
+            com.cybertkr.suboverlay.core.sync.SyncState.NO_SIGNAL -> Color.parseColor("#EF4444")
+        }
+        statusDot.background = circle(color)
     }
 
     fun reclampToEdge() {
@@ -174,14 +216,16 @@ class ControlBubble(
         return if (h > 0) String.format("%d:%02d:%02d", h, m, s) else String.format("%02d:%02d", m, s)
     }
 
+    private var dragging = false
+
     @SuppressLint("ClickableViewAccessibility")
     private fun enableDrag(target: View) {
         var initX = 0; var initY = 0; var touchX = 0f; var touchY = 0f; var moved = false
         target.setOnTouchListener { _, e ->
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { initX = params.x; initY = params.y; touchX = e.rawX; touchY = e.rawY; moved = false; wake(); false }
+                MotionEvent.ACTION_DOWN -> { initX = params.x; initY = params.y; touchX = e.rawX; touchY = e.rawY; moved = false; dragging = false; wake(); false }
                 MotionEvent.ACTION_MOVE -> {
-                    if (abs(e.rawX - touchX) > 22 || abs(e.rawY - touchY) > 22) moved = true
+                    if (abs(e.rawX - touchX) > 22 || abs(e.rawY - touchY) > 22) { moved = true; dragging = true }
                     params.x = clampX(initX + (e.rawX - touchX).toInt())
                     params.y = clampY(initY + (e.rawY - touchY).toInt())
                     if (root.isAttachedToWindow) wm.updateViewLayout(root, params)

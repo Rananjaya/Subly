@@ -17,7 +17,7 @@
     <string name="perm_a11y_hint">Yüklü uygulamalar listesinden Subly+\'ı bulup aç</string>
     <string name="a11y_label">Subly+ — altyazı senkronu</string>
     <string name="a11y_disc_title">Erişilebilirlik izni neden gerekli</string>
-    <string name="a11y_disc_body">Subly+, altyazını videoyla otomatik senkron tutmak için Android\'in Erişilebilirlik hizmetini kullanır.\n\nHizmet YALNIZCA oynatıcının ekrandaki konum çubuğunu (geçerli süreyi) okur; böylece yüklediğin .srt altyazısı doğru anda görünür. Ekran içeriğini okumaz; kişisel veya hassas hiçbir veriyi toplamaz, saklamaz, paylaşmaz — her şey cihazında kalır.\n\nBu izni istediğin zaman Ayarlar\'dan kapatabilirsin. Devam etmek için “Kabul et ve aç”a dokun.</string>
+    <string name="a11y_disc_body">Subly+, altyazını Netflix ile senkron tutmak için Android\'in Erişilebilirlik hizmetini kullanır.\n\nNetflix oynatıcısı açıkken hizmet yalnızca oynatma kontrollerini okur: konum çubuğu, oynat/duraklat düğmesi, oynatma hızı ve bölüm başlığı (yalnızca yeni bölümü fark etmek için; asla saklanmaz). Ayrıca medya sesinin çalıp çalmadığını kontrol eder. Başka uygulamaları okumaz, hiçbir şeye dokunmaz veya yazmaz, Netflix\'i değiştirmez.\n\nHiçbir veri toplanmaz veya paylaşılmaz: Subly+\'ın internet erişimi yoktur ve her şey cihazında kalır.\n\nBu izni istediğin zaman Ayarlar\'dan kapatabilirsin. Devam etmek için “Kabul et ve aç”a dokun.</string>
     <string name="a11y_disc_agree">Kabul et ve aç</string>
     <string name="a11y_disc_cancel">Vazgeç</string>
     <string name="settings_label">Overlay düğmesi</string>
@@ -27,4 +27,8 @@
     <string name="opacity_pct">%%%d</string>
     <string name="fade_never">Hiç gizlenmesin</string>
     <string name="fade_secs">%d sn</string>
+    <string name="diag_copy">Senkron tanılamasını kopyala</string>
+    <string name="diag_copied">Tanılama kopyalandı (yalnızca konum ve durum, başlık yok)</string>
+    <string name="diag_empty">Henüz senkron olayı yok — önce Netflix\'i aç</string>
+    <string name="manual_hint">Balon: zamanlama düğmeleri için dokun (±0,1 / ±1 / ±10 sn). Oto-senkron yoksa altyazıyı elle başlatmak/duraklatmak için basılı tut. Nokta: yeşil senkron · sarı kendi saati · mavi elle · kırmızı bekliyor.</string>
 </resources>

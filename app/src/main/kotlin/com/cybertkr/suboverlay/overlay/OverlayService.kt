@@ -21,8 +21,8 @@ import kotlinx.coroutines.launch
 import com.cybertkr.suboverlay.MainActivity
 import com.cybertkr.suboverlay.R
 import com.cybertkr.suboverlay.SubtitleRepository
-import com.cybertkr.suboverlay.core.PlaybackClock
 import com.cybertkr.suboverlay.core.TimelineEngine
+import com.cybertkr.suboverlay.sync.SyncHub
 
 class OverlayService : LifecycleService() {
 
@@ -36,45 +36,33 @@ class OverlayService : LifecycleService() {
             }
         }
 
-        fun markNetflixForeground() {
-            instance?.lastNetflixSeen = android.os.SystemClock.elapsedRealtime()
-        }
-
-        fun bridgePosition(posMs: Long, totalMs: Long) {
-            val s = instance ?: return
-            if (totalMs > 0L) s.totalMs = totalMs
-            val now = android.os.SystemClock.elapsedRealtime()
-            val target = posMs + s.userOffsetMs
-            if (!s.autoSynced) {
-                s.clock.start(now, target)
-                s.autoSynced = true
-            } else if (kotlin.math.abs(target - s.clock.position(now)) > 1000L) {
-                s.clock.syncTo(now, target)
-            }
-        }
+        /** Netflix must have been the active window this recently for subtitles to be drawn. */
+        private const val NETFLIX_VISIBLE_MS = 1_500L
     }
 
     private lateinit var wm: WindowManager
     private lateinit var subtitleView: SubtitleView
     private lateinit var bubble: ControlBubble
-    private var totalMs: Long = 0L
-    private var autoSynced = false
-    @Volatile private var lastNetflixSeen = 0L
+    private var srtEndMs: Long = 0L
     private var userOffsetMs = 0L
     private val settings by lazy { com.cybertkr.suboverlay.SettingsStore(this) }
 
-    val clock = PlaybackClock()
+    private val sync get() = SyncHub.engine
     private var engine = TimelineEngine(emptyList())
     private val mainHandler = Handler(Looper.getMainLooper())
     private val ticker = Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
         override fun run() {
             val now = SystemClock.elapsedRealtime()
-            val pos = clock.position(now)
-            val hidden = now - lastNetflixSeen >= 3000L
-            subtitleView.setLine(if (hidden) null else engine.cueAt(pos)?.text)
+            // Subtitle time = media position + the user's per-file offset.
+            val pos = sync.position(now) + userOffsetMs
+            val netflixOnScreen = now - SyncHub.netflixSeenAt < NETFLIX_VISIBLE_MS
+            val show = netflixOnScreen && sync.showsSubtitles
+            subtitleView.setLine(if (show) engine.cueAt(pos)?.text else null)
             if (this@OverlayService::bubble.isInitialized) {
-                bubble.updateTime(pos.coerceIn(0, totalMs), totalMs)
+                val total = sync.durationMs.takeIf { it > 0 } ?: srtEndMs
+                bubble.updateTime(sync.position(now).coerceIn(0, total), total)
+                bubble.updateState(sync.state, userOffsetMs)
             }
             ticker.postDelayed(this, 30)
         }
@@ -88,7 +76,7 @@ class OverlayService : LifecycleService() {
         startAsForeground()
         addSubtitleWindow()
         engine = TimelineEngine(SubtitleRepository.cues)
-        totalMs = SubtitleRepository.cues.maxOfOrNull { it.endMs } ?: 0L
+        srtEndMs = SubtitleRepository.cues.maxOfOrNull { it.endMs } ?: 0L
         ticker.post(tickRunnable)
         addBubble()
         lifecycleScope.launch {
@@ -110,11 +98,13 @@ class OverlayService : LifecycleService() {
 
         bubble = ControlBubble(this, wm, bubbleParams, object : ControlBubble.Callbacks {
             override fun onNudge(deltaMs: Long) {
-                val now = android.os.SystemClock.elapsedRealtime()
                 userOffsetMs += deltaMs
-                clock.nudge(deltaMs, now)
+                SyncHub.log.add(SystemClock.elapsedRealtime(), "OFFSET", "offset=$userOffsetMs")
                 val t = com.cybertkr.suboverlay.SubtitleRepository.title
                 if (t != null) lifecycleScope.launch { settings.setOffset(t, userOffsetMs) }
+            }
+            override fun onManualToggle() {
+                sync.manualToggle(SystemClock.elapsedRealtime())
             }
             override fun onClose() { stopSelf() }
         })

@@ -57,6 +57,8 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.started_hint), Toast.LENGTH_SHORT).show()
         }
 
+        binding.copyDiagnostics.setOnClickListener { copyDiagnostics() }
+
         setupOverlaySettings()
         renderRecent()
     }
@@ -257,6 +259,21 @@ class MainActivity : AppCompatActivity() {
                 binding.recentContainer.addView(row, lp)
             }
         }
+    }
+
+    private fun copyDiagnostics() {
+        val events = com.cybertkr.suboverlay.sync.SyncHub.log.dump()
+        if (events.isEmpty()) {
+            Toast.makeText(this, getString(R.string.diag_empty), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val e = com.cybertkr.suboverlay.sync.SyncHub.engine
+        val header = "Subly+ ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) Android ${Build.VERSION.RELEASE}\n" +
+            "state=${e.state} conf=${String.format(java.util.Locale.ROOT, "%.2f", e.lastConfidence)} episodes=${e.episodeChanges} " +
+            "accessibility=${isAccessibilityEnabled()}\n"
+        val cm = getSystemService(android.content.ClipboardManager::class.java)
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Subly+ diagnostics", header + events))
+        Toast.makeText(this, getString(R.string.diag_copied), Toast.LENGTH_SHORT).show()
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

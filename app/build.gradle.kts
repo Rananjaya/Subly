@@ -11,10 +11,12 @@ android {
         applicationId = "com.cybertkr.suboverlay"
         minSdk = 28
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.2.0"
+        // -PsyncTrace=true logs every accessibility sample to logcat (verification builds only).
+        buildConfigField("boolean", "SYNC_TRACE", (project.findProperty("syncTrace") == "true").toString())
     }
-    buildFeatures { viewBinding = true }
+    buildFeatures { viewBinding = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
