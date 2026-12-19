@@ -67,4 +67,19 @@ class PlaybackClockTest {
         assertFalse(c.isRunning)
         assertEquals(42_000L, c.position(5_000))
     }
+
+    @Test fun rateScalesAdvanceWithoutJumping() {
+        val c = PlaybackClock()
+        c.start(nowMs = 0, atPositionMs = 10_000)
+        c.setRate(1.5, nowMs = 2_000)
+        assertEquals(12_000L, c.position(2_000))
+        assertEquals(13_500L, c.position(3_000))
+    }
+
+    @Test fun resumeWhileRunningDoesNotJumpBack() {
+        val c = PlaybackClock()
+        c.start(nowMs = 0, atPositionMs = 0)
+        c.resume(nowMs = 5_000)
+        assertEquals(5_000L, c.position(5_000))
+    }
 }

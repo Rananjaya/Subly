@@ -1,9 +1,17 @@
 package com.cybertkr.suboverlay.core
 
+/**
+ * Independent playback clock driven by a monotonic time source
+ * (callers pass SystemClock.elapsedRealtime()). Position advances at [rate]
+ * while running and is frozen while paused.
+ */
 class PlaybackClock {
     private var basePos = 0L
     private var anchorNow = 0L
     private var running = false
+
+    var rate: Double = 1.0
+        private set
 
     val isRunning: Boolean get() = running
 
@@ -16,6 +24,7 @@ class PlaybackClock {
     }
 
     fun resume(nowMs: Long) {
+        if (running) return
         anchorNow = nowMs; running = true
     }
 
@@ -24,10 +33,16 @@ class PlaybackClock {
     }
 
     fun position(nowMs: Long): Long =
-        if (running) basePos + (nowMs - anchorNow) else basePos
+        if (running) basePos + ((nowMs - anchorNow) * rate).toLong() else basePos
 
     fun syncTo(nowMs: Long, positionMs: Long) {
         basePos = positionMs
         anchorNow = nowMs
+    }
+
+    /** Changes the playback speed without moving the current position. */
+    fun setRate(newRate: Double, nowMs: Long) {
+        if (newRate <= 0.0 || newRate == rate) return
+        basePos = position(nowMs); anchorNow = nowMs; rate = newRate
     }
 }
