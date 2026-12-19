@@ -13,6 +13,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.cybertkr.suboverlay.databinding.ActivityMainBinding
 import kotlinx.coroutines.launch
@@ -45,7 +46,7 @@ class MainActivity : AppCompatActivity() {
                 startActivity(
                     Intent(
                         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:$packageName")
+                        "package:$packageName".toUri()
                     )
                 )
                 Toast.makeText(this, getString(R.string.perm_hint), Toast.LENGTH_LONG).show()
@@ -79,7 +80,7 @@ class MainActivity : AppCompatActivity() {
                     startActivity(
                         Intent(
                             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:$packageName")
+                            "package:$packageName".toUri()
                         )
                     )
                 }
@@ -194,7 +195,7 @@ class MainActivity : AppCompatActivity() {
         val name = displayName(uri)
         SubtitleRepository.cues = result.cues
         SubtitleRepository.title = name
-        binding.srtInfo.text = getString(R.string.srt_loaded, name, result.cues.size)
+        binding.srtInfo.text = resources.getQuantityString(R.plurals.srt_loaded, result.cues.size, name, result.cues.size)
         lifecycleScope.launch {
             SubtitleRepository.savedOffsetMs = settings.getOffset(name)
             settings.addRecent(uri.toString(), name)
@@ -220,8 +221,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyRecentExpanded() {
         binding.recentContainer.visibility = if (recentExpanded) View.VISIBLE else View.GONE
-        val arrow = if (recentExpanded) " ▾" else " ▸"
-        binding.recentLabel.text = getString(R.string.recent_label) + arrow
+        val arrow = if (recentExpanded) "▾" else "▸"
+        binding.recentLabel.text = getString(R.string.recent_label_toggle, getString(R.string.recent_label), arrow)
     }
 
     private fun renderRecent() {
@@ -250,7 +251,7 @@ class MainActivity : AppCompatActivity() {
                     isClickable = true
                     setBackgroundResource(R.drawable.btn_secondary)
                     setTextColor(0xFF2E7CF6.toInt())
-                    setOnClickListener { loadSrt(Uri.parse(uriStr)) }
+                    setOnClickListener { loadSrt(uriStr.toUri()) }
                 }
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,

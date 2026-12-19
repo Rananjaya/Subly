@@ -2,7 +2,10 @@
     <string name="tagline">Subly+ — altyazı senkronu</string>
     <string name="pick_srt">Altyazı Seç (.srt)</string>
     <string name="srt_none">Henüz altyazı seçilmedi</string>
-    <string name="srt_loaded">Yüklendi: %1$s — %2$d satır</string>
+    <plurals name="srt_loaded">
+        <item quantity="one">Yüklendi: %1$s — %2$d satır</item>
+        <item quantity="other">Yüklendi: %1$s — %2$d satır</item>
+    </plurals>
     <string name="recent_label">Son kullanılanlar</string>
     <string name="start_overlay">Overlay\'i Başlat</string>
     <string name="perm_hint">İzni ver, sonra tekrar Başlat\'a bas</string>

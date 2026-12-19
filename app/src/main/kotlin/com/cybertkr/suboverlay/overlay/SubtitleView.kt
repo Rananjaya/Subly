@@ -3,9 +3,9 @@ package com.cybertkr.suboverlay.overlay
 import android.content.Context
 import android.graphics.Color
 import android.view.Gravity
-import android.widget.TextView
+import androidx.appcompat.widget.AppCompatTextView
 
-class SubtitleView(context: Context) : TextView(context) {
+class SubtitleView(context: Context) : AppCompatTextView(context) {
     init {
         setTextColor(Color.WHITE)
         textSize = 20f
@@ -13,7 +13,7 @@ class SubtitleView(context: Context) : TextView(context) {
         setPadding(24, 12, 24, 12)
         setShadowLayer(6f, 0f, 0f, Color.BLACK)
         setBackgroundColor(Color.argb(140, 0, 0, 0))
-        visibility = TextView.GONE
+        visibility = GONE
     }
 
     fun setLine(text: String?) {

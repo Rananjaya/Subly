@@ -12,6 +12,8 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.core.graphics.toColorInt
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -57,12 +59,12 @@ class ControlBubble(
 
     private val time = TextView(context).apply {
         textSize = 9f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        setShadowLayer(4f, 0f, 0f, Color.BLACK); text = "00:00 / -00:00"
+        setShadowLayer(4f, 0f, 0f, Color.BLACK); text = fmtClock(0, 0, "")
     }
     private val fab = android.widget.ImageView(context).apply {
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.parseColor("#2E7CF6"), Color.parseColor("#14B8A6"))
+            intArrayOf("#2E7CF6".toColorInt(), "#14B8A6".toColorInt())
         ).apply { shape = android.graphics.drawable.GradientDrawable.OVAL }
         setImageResource(com.cybertkr.suboverlay.R.drawable.ic_flow_fab)
         val p = px(6f); setPadding(p, p, p, p)
@@ -175,13 +177,13 @@ class ControlBubble(
 
     fun updateTime(posMs: Long, totalMs: Long) {
         val remaining = (totalMs - posMs).coerceAtLeast(0)
-        time.text = "${fmt(posMs)} / -${fmt(remaining)}$stateGlyph"
+        time.text = fmtClock(posMs, remaining, stateGlyph)
     }
 
     private var lastState: com.cybertkr.suboverlay.core.sync.SyncState? = null
 
     fun updateState(state: com.cybertkr.suboverlay.core.sync.SyncState, offsetMs: Long) {
-        val offset = if (offsetMs == 0L) "" else String.format(java.util.Locale.US, " %+.1fs", offsetMs / 1000.0)
+        val offset = if (offsetMs == 0L) "" else String.format(Locale.ROOT, " %+.1fs", offsetMs / 1000.0)
         stateGlyph = when (state) {
             com.cybertkr.suboverlay.core.sync.SyncState.PAUSED -> " ⏸"
             com.cybertkr.suboverlay.core.sync.SyncState.BUFFERING -> " …"
@@ -193,12 +195,12 @@ class ControlBubble(
         lastState = state
         val color = when (state) {
             com.cybertkr.suboverlay.core.sync.SyncState.PLAYING,
-            com.cybertkr.suboverlay.core.sync.SyncState.PAUSED -> Color.parseColor("#22C55E")
+            com.cybertkr.suboverlay.core.sync.SyncState.PAUSED -> "#22C55E".toColorInt()
             com.cybertkr.suboverlay.core.sync.SyncState.HIDDEN,
-            com.cybertkr.suboverlay.core.sync.SyncState.BUFFERING -> Color.parseColor("#F59E0B")
-            com.cybertkr.suboverlay.core.sync.SyncState.MANUAL -> Color.parseColor("#3B82F6")
+            com.cybertkr.suboverlay.core.sync.SyncState.BUFFERING -> "#F59E0B".toColorInt()
+            com.cybertkr.suboverlay.core.sync.SyncState.MANUAL -> "#3B82F6".toColorInt()
             com.cybertkr.suboverlay.core.sync.SyncState.STALE,
-            com.cybertkr.suboverlay.core.sync.SyncState.NO_SIGNAL -> Color.parseColor("#EF4444")
+            com.cybertkr.suboverlay.core.sync.SyncState.NO_SIGNAL -> "#EF4444".toColorInt()
         }
         statusDot.background = circle(color)
     }
@@ -210,10 +212,13 @@ class ControlBubble(
     private fun clampX(x: Int) = x.coerceIn(0, (context.resources.displayMetrics.widthPixels - boxW).coerceAtLeast(0))
     private fun clampY(y: Int) = y.coerceIn(0, (context.resources.displayMetrics.heightPixels - boxH).coerceAtLeast(0))
 
+    /** Position, remaining time and state, e.g. "12:03 / -08:27 ⏸". Numeric, so not a translatable string. */
+    private fun fmtClock(posMs: Long, remainingMs: Long, suffix: String) = "${fmt(posMs)} / -${fmt(remainingMs)}$suffix"
+
     private fun fmt(ms: Long): String {
         val t = (ms / 1000).coerceAtLeast(0)
         val h = t / 3600; val m = (t % 3600) / 60; val s = t % 60
-        return if (h > 0) String.format("%d:%02d:%02d", h, m, s) else String.format("%02d:%02d", m, s)
+        return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s) else String.format(Locale.ROOT, "%02d:%02d", m, s)
     }
 
     private var dragging = false

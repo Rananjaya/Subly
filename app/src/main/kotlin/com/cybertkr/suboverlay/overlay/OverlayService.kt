@@ -132,11 +132,9 @@ class OverlayService : LifecycleService() {
     private fun startAsForeground() {
         val channelId = "suboverlay"
         val nm = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(
-                NotificationChannel(channelId, "SubOverlay", NotificationManager.IMPORTANCE_LOW)
-            )
-        }
+        nm.createNotificationChannel(
+            NotificationChannel(channelId, "SubOverlay", NotificationManager.IMPORTANCE_LOW)
+        )
         val pi = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE
